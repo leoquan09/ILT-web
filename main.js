@@ -64,4 +64,31 @@ const pieceConfigs = [
             [0, 0, 0]
         ]
     }
-]
+];
+
+let bag = ["T", "O", "J", "L", "S", "Z"];
+let grid = Array.from({ length: 20 }, () => Array(10).fill(0));
+
+function getNewActive() {
+    if (bag.length === 0) {
+        bag = ["T", "O", "J", "L", "S", "Z"];
+    }
+    let choice = Math.floor(Math.random() * 7);
+    bag.pop(choice);
+    return pieceConfigs[choice];
+}
+
+function rotateCW(piece) {
+    let newRot;
+    newRot = piece[0].map((_, colIndex) => 
+        piece.map(row => row[colIndex]).reverse()
+    );
+    for (let row = 0; row < newRot.length; row++) {
+        for (let col = 0; col < newRot[row].length; col++) {
+            if (grid[row][col] == 1) {
+                return piece;
+            }
+        }
+    }
+    return newRot;
+};
