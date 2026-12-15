@@ -7,8 +7,13 @@
     <title>Desmos</title>
 </head>
 <body>
-    <button id="pauseBtn" type="button">Pause Game</button>
-    <canvas id="canvas"></canvas>
+    <main class="game-layout">
+        <canvas id="canvas"></canvas>
+        <aside class="side-panel">
+            <button id="pauseBtn" type="button">Pause Game</button>
+            <button id="restartBtn" type="button">Restart</button>
+        </aside>
+    </main>
     <iframe src="https://www.desmos.com/calculator" id="iframe"></iframe>
     <script src="main.js"></script>
 </body>

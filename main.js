@@ -12,7 +12,7 @@ canvas.height = SCREEN_HEIGHT;
 const pieceConfigs = [
     {
         name: "T",
-        color: "Purple",
+        color: "#a855f7", // Purple
         shape: [
             [0, 1, 0],
             [1, 1, 1],
@@ -21,7 +21,7 @@ const pieceConfigs = [
     },
     {
         name: "I",
-        color: "Blue",
+        color: "#22d3ee", // Cyan
         shape: [
             [0, 1, 0, 0],
             [0, 1, 0, 0],
@@ -31,7 +31,7 @@ const pieceConfigs = [
     },
     {
         name: "O",
-        color: "Yellow",
+        color: "#eab308", // Yellow
         shape: [
             [1, 1],
             [1, 1]
@@ -39,7 +39,7 @@ const pieceConfigs = [
     },
     {
         name: "J",
-        color: "Pink",
+        color: "#3b82f6", // Blue
         shape: [
             [0, 1, 0],
             [0, 1, 0],
@@ -48,7 +48,7 @@ const pieceConfigs = [
     },
     {
         name: "L",
-        color: "Orange",
+        color: "#f97316", // Orange
         shape: [
             [0, 1, 0],
             [0, 1, 0],
@@ -57,7 +57,7 @@ const pieceConfigs = [
     },
     {
         name: "S",
-        color: "Red",
+        color: "#22c55e", // Green
         shape: [
             [0, 1, 1],
             [1, 1, 0],
@@ -66,7 +66,7 @@ const pieceConfigs = [
     },
     {
         name: "Z",
-        color: "Green",
+        color: "#ef4444", // Red
         shape: [
             [1, 1, 0],
             [0, 1, 1],
@@ -142,12 +142,22 @@ let gameover = false;
 let paused = false;
 renderPiece(active);
 
+function drawCell(col, row, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(
+        col * CELL_SIZE,
+        row * CELL_SIZE,
+        CELL_SIZE,
+        CELL_SIZE
+    );
+}
+
 function renderPiece(piece) {
     ctx.fillStyle = piece.color;
     for (let row = 0; row < piece.shape.length; row++) {
         for (let col = 0; col < piece.shape[row].length; col++) {
             if (piece.shape[row][col] !== 0) {
-                ctx.fillRect((col + piece.x) * CELL_SIZE, (row + piece.y) * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                drawCell(col + piece.x, row + piece.y, piece.color);
             }
         }
     }
@@ -201,26 +211,52 @@ function drawGrid() {
         for (let col = 0; col < grid[row].length; col++) {
             if (grid[row][col] !== 0) {
                 ctx.fillStyle = grid[row][col];
-                ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                drawCell(col, row, grid[row][col]);
             }
         }
     }
 }
 
+function drawGridLines() {
+    ctx.save();
+    ctx.translate(0.5, 0.5);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+    ctx.lineWidth = 1;
+
+    for (let col = 1; col < 10; col++) {
+        const x = col * CELL_SIZE;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, SCREEN_HEIGHT);
+        ctx.stroke();
+    }
+
+    for (let row = 1; row < 20; row++) {
+        const y = row * CELL_SIZE;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(SCREEN_WIDTH, y);
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
 function redrawScreen() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGridLines();
     drawGrid();
     renderPiece(active);
 }
 
 function setPausedState(nextPaused) {
     paused = nextPaused;
-    if (paused) {
-        underview.style.display = 'block';
-        pauseBtn.textContent = 'Log In';
-    } else {
-        underview.style.display = 'none';
-        pauseBtn.textContent = 'Pause Game';
+    underview.style.display = paused ? 'block' : 'none';
+    pauseBtn.classList.toggle('is-paused', paused);
+    pauseBtn.textContent = paused ? 'Log In' : 'Pause Game';
+
+    if (!paused) {
+        lastDropTime = performance.now();
         window.focus();
     }
 }
@@ -274,6 +310,38 @@ document.addEventListener('keydown', (e) => {
         rotateCCW(active);
         redrawScreen();
     }
+});
+
+const restartBtn = document.getElementById('restartBtn');
+
+function restartGame() {
+    grid = Array.from({ length: 20 }, () => Array(10).fill(0));
+    bag = ["T", "O", "J", "L", "S", "Z", "I"];
+    active = getNewActive();
+    gameover = false;
+    paused = false;
+
+    if (typeof score !== 'undefined') {
+        score = 0;
+        if (scoreEl) {
+            scoreEl.textContent = 'Score: 0';
+        }
+    }
+
+    underview.style.display = 'none';
+    if (pauseBtn) {
+        pauseBtn.textContent = 'Pause Game';
+    }
+
+    redrawScreen();
+    lastDropTime = performance.now();
+    requestAnimationFrame(gameLoop);
+    window.focus();
+}
+
+restartBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    restartGame();
 });
 
 let lastDropTime = 0;

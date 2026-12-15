@@ -5,10 +5,71 @@ body {
     min-height: 100vh;
     margin: 0;
     background-color: #111;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.game-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
 }
 
 canvas {
-    background-color: #1e1e1e;
+    display: block;
+    background-color: #181818;
+    border: 1px solid #2e2e2e;
+}
+
+.side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 108px;
+}
+
+#pauseBtn,
+#restartBtn {
+    width: 100%;
+    padding: 7px 10px;
+    background-color: #202020;
+    color: #dcdcdc;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+#pauseBtn:hover,
+#restartBtn:hover {
+    background-color: #2c2c2c;
+    border-color: #555;
+    color: #fff;
+}
+
+#pauseBtn:active,
+#restartBtn:active {
+    background-color: #181818;
+    transform: translateY(1px);
+}
+
+/* Boss-key state over Desmos */
+#pauseBtn.is-paused {
+    position: fixed;
+    top: 6px;
+    right: 294px;
+    width: auto;
+    z-index: 10000;
+    padding: 10px 16px;
+    background-color: #2b2b2b;
+    color: #ececec;
+    border-color: #4b4b4b;
+    border-radius: 4px;
+    transform: none;
 }
 
 iframe {
@@ -20,20 +81,4 @@ iframe {
     height: 100vh;
     background-color: #fff;
     z-index: 9999;
-}
-
-#pauseBtn {
-    position: fixed;
-    top: 6px;
-    right: 294px;
-    z-index: 10000;
-    padding: 11px 18px;
-    background-color: #2b2b2b;
-    color: #e8e8e8;
-    border: 1px solid #4a4a4a;
-    border-radius: 4px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 12.5px;
-    line-height: 1.2;
-    cursor: pointer;
 }
