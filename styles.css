@@ -1,0 +1,12 @@
+body {
+  display: flex;
+  justify-content: center; /* Centers horizontally */
+  align-items: center;     /* Centers vertically */
+  min-height: 100vh;       /* Makes the body fill the full screen height */
+  margin: 0;               /* Removes default browser margin */
+  background-color: #111;  /* Optional: page background outside the canvas */
+}
+
+canvas {
+  background-color: #1e1e1e;
+}
