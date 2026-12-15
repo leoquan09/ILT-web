@@ -2,9 +2,95 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="styles.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Desmos</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #111;
+            font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+        }
+
+        .game-layout {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        canvas {
+            display: block;
+            background-color: #181818;
+            border: 1px solid #2e2e2e;
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 108px;
+        }
+
+        #pauseBtn,
+        #restartBtn {
+            width: 100%;
+            padding: 7px 10px;
+            background-color: #202020;
+            color: #dcdcdc;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            line-height: 1.2;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+
+        #pauseBtn:hover,
+        #restartBtn:hover {
+            background-color: #2c2c2c;
+            border-color: #555;
+            color: #fff;
+        }
+
+        #pauseBtn:active,
+        #restartBtn:active {
+            background-color: #181818;
+            transform: translateY(1px);
+        }
+
+        /* Boss-key state over Desmos */
+        #pauseBtn.is-paused {
+            position: fixed;
+            top: 6px;
+            right: 294px;
+            width: auto;
+            z-index: 10000;
+            padding: 10px 16px;
+            background-color: #2b2b2b;
+            color: #ececec;
+            border-color: #4b4b4b;
+            border-radius: 4px;
+            transform: none;
+        }
+
+        iframe {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #fff;
+            z-index: 9999;
+        }
+
+    </style>
 </head>
 <body>
     <main class="game-layout">
@@ -15,6 +101,368 @@
         </aside>
     </main>
     <iframe src="https://www.desmos.com/calculator" id="iframe"></iframe>
-    <script src="main.js"></script>
+    <script>
+        const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const underview = document.getElementById('iframe');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const CELL_SIZE = 30;
+    const SCREEN_WIDTH = 10 * CELL_SIZE;
+    const SCREEN_HEIGHT = 20 * CELL_SIZE;
+
+    canvas.width = SCREEN_WIDTH;
+    canvas.height = SCREEN_HEIGHT;
+
+    const pieceConfigs = [
+        {
+            name: "T",
+            color: "#a855f7", // Purple
+            shape: [
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 0, 0]
+            ]
+        },
+        {
+            name: "I",
+            color: "#22d3ee", // Cyan
+            shape: [
+                [0, 1, 0, 0],
+                [0, 1, 0, 0],
+                [0, 1, 0, 0],
+                [0, 1, 0, 0]
+            ]
+        },
+        {
+            name: "O",
+            color: "#eab308", // Yellow
+            shape: [
+                [1, 1],
+                [1, 1]
+            ]
+        },
+        {
+            name: "J",
+            color: "#3b82f6", // Blue
+            shape: [
+                [0, 1, 0],
+                [0, 1, 0],
+                [1, 1, 0]
+            ]
+        },
+        {
+            name: "L",
+            color: "#f97316", // Orange
+            shape: [
+                [0, 1, 0],
+                [0, 1, 0],
+                [0, 1, 1]
+            ]
+        },
+        {
+            name: "S",
+            color: "#22c55e", // Green
+            shape: [
+                [0, 1, 1],
+                [1, 1, 0],
+                [0, 0, 0]
+            ]
+        },
+        {
+            name: "Z",
+            color: "#ef4444", // Red
+            shape: [
+                [1, 1, 0],
+                [0, 1, 1],
+                [0, 0, 0]
+            ]
+        }
+    ];
+
+    let bag = ["T", "O", "J", "L", "S", "Z", "I"];
+    let grid = Array.from({ length: 20 }, () => Array(10).fill(0));
+
+    function getNewActive() {
+        if (bag.length === 0) {
+            bag = ["T", "O", "J", "L", "S", "Z", "I"];
+        }
+        let choice = Math.floor(Math.random() * bag.length);
+        let pieceName = bag.splice(choice, 1)[0];
+
+        let template = pieceConfigs.find(p => p.name === pieceName);
+
+        return {
+            name: template.name,
+            color: template.color,
+            shape: template.shape.map(row => [...row]),
+            x: 3,
+            y: 0
+        };
+    }
+
+    function isValidPosition(shape, offsetX, offsetY) {
+        for (let row = 0; row < shape.length; row++) {
+            for (let col = 0; col < shape[row].length; col++) {
+                if (shape[row][col] === 1) {
+                    let newX = offsetX + col;
+                    let newY = offsetY + row;
+
+                    if (newX < 0 || newX >= 10 || newY >= 20) {
+                        return false;
+                    }
+
+                    if (newY >= 0 && grid[newY][newX] !== 0) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    function rotateCW(piece) {
+        let newRot = piece.shape[0].map((_, colIndex) =>
+            piece.shape.map(row => row[colIndex]).reverse()
+        );
+        if (isValidPosition(newRot, piece.x, piece.y)) {
+            piece.shape = newRot;
+        }
+        return piece;
+    }
+
+    function rotateCCW(piece) {
+        let newRot = piece.shape[0].map((_, colIndex) =>
+            piece.shape.map(row => row[colIndex])
+        ).reverse();
+
+        if (isValidPosition(newRot, piece.x, piece.y)) {
+            piece.shape = newRot;
+        }
+        return piece;
+    }
+
+    let active = getNewActive();
+    let gameover = false;
+    let paused = false;
+    renderPiece(active);
+
+    function drawCell(col, row, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+            col * CELL_SIZE,
+            row * CELL_SIZE,
+            CELL_SIZE,
+            CELL_SIZE
+        );
+    }
+
+    function renderPiece(piece) {
+        ctx.fillStyle = piece.color;
+        for (let row = 0; row < piece.shape.length; row++) {
+            for (let col = 0; col < piece.shape[row].length; col++) {
+                if (piece.shape[row][col] !== 0) {
+                    drawCell(col + piece.x, row + piece.y, piece.color);
+                }
+            }
+        }
+    }
+
+    function applyGravity() {
+        if (isValidPosition(active.shape, active.x, active.y + 1)) {
+            active.y += 1;
+        } else {
+            stampPieceAndGetNew();
+        }
+    }
+
+    function stampPieceAndGetNew() {
+        for (let row = 0; row < active.shape.length; row++) {
+            for (let col = 0; col < active.shape[row].length; col++) {
+                if (active.shape[row][col] === 1) {
+                    grid[active.y + row][active.x + col] = active.color;
+                }
+            }
+        }
+        checkAndClearLines();
+        active = getNewActive();
+        if (!isValidPosition(active.shape, active.x, active.y)) gameover = true;
+    }
+
+    function checkAndClearLines() {
+        let clearableLines = [];
+        for (let row = 0; row < grid.length; row++) {
+            let canClear = true;
+            for (let col = 0; col < grid[row].length; col++) {
+                if (grid[row][col] === 0) {
+                    canClear = false;
+                }
+            }
+            if (canClear) {
+                clearableLines.push(row);
+            }
+        }
+
+        for (let row = clearableLines.length - 1; row >= 0; row--) {
+            grid.splice(clearableLines[row], 1);
+        }
+        for (let i = 0; i < clearableLines.length; i++) {
+            grid.unshift(Array(10).fill(0));
+        }
+    }
+
+    function drawGrid() {
+        for (let row = 0; row < grid.length; row++) {
+            for (let col = 0; col < grid[row].length; col++) {
+                if (grid[row][col] !== 0) {
+                    ctx.fillStyle = grid[row][col];
+                    drawCell(col, row, grid[row][col]);
+                }
+            }
+        }
+    }
+
+    function drawGridLines() {
+        ctx.save();
+        ctx.translate(0.5, 0.5);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.lineWidth = 1;
+
+        for (let col = 1; col < 10; col++) {
+            const x = col * CELL_SIZE;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, SCREEN_HEIGHT);
+            ctx.stroke();
+        }
+
+        for (let row = 1; row < 20; row++) {
+            const y = row * CELL_SIZE;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(SCREEN_WIDTH, y);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function redrawScreen() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawGridLines();
+        drawGrid();
+        renderPiece(active);
+    }
+
+    function setPausedState(nextPaused) {
+        paused = nextPaused;
+        underview.style.display = paused ? 'block' : 'none';
+        pauseBtn.classList.toggle('is-paused', paused);
+        pauseBtn.textContent = paused ? 'Log In' : 'Pause Game';
+
+        if (!paused) {
+            lastDropTime = performance.now();
+            window.focus();
+        }
+    }
+
+    document.addEventListener('keypress', (e) => {
+        if (gameover) return;
+        if (e.key === 'r') {
+            setPausedState(!paused);
+            return;
+        }
+        if (paused) return;
+        if (e.key === 'd') {
+            if (isValidPosition(active.shape, active.x + 1, active.y)) {
+                active.x += 1;
+                redrawScreen();
+            }
+        }
+        if (e.key === 'a') {
+            if (isValidPosition(active.shape, active.x - 1, active.y)) {
+                active.x -= 1;
+                redrawScreen();
+            }
+        }
+        if (e.key === 's') {
+            applyGravity();
+            redrawScreen();
+        }
+        if (e.key === 'w') {
+            while (isValidPosition(active.shape, active.x, active.y + 1)) {
+                applyGravity();
+            }
+            stampPieceAndGetNew();
+            redrawScreen();
+        }
+    });
+
+    pauseBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        setPausedState(!paused);
+        if (gameover) return;
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (paused) return;
+        if (gameover) return;
+        if (e.key === 'ArrowRight') {
+            rotateCW(active);
+            redrawScreen();
+        }
+        if (e.key === 'ArrowLeft') {
+            rotateCCW(active);
+            redrawScreen();
+        }
+    });
+
+    const restartBtn = document.getElementById('restartBtn');
+
+    function restartGame() {
+        grid = Array.from({ length: 20 }, () => Array(10).fill(0));
+        bag = ["T", "O", "J", "L", "S", "Z", "I"];
+        active = getNewActive();
+        gameover = false;
+        paused = false;
+
+        if (typeof score !== 'undefined') {
+            score = 0;
+            if (scoreEl) {
+                scoreEl.textContent = 'Score: 0';
+            }
+        }
+
+        underview.style.display = 'none';
+        if (pauseBtn) {
+            pauseBtn.textContent = 'Pause Game';
+        }
+
+        redrawScreen();
+        lastDropTime = performance.now();
+        requestAnimationFrame(gameLoop);
+        window.focus();
+    }
+
+    restartBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        restartGame();
+    });
+
+    let lastDropTime = 0;
+    function gameLoop(timestamp) {
+        if (gameover) return;
+        if (paused) {
+            lastDropTime = timestamp;
+        } else if (timestamp - lastDropTime >= 500) {
+            applyGravity();
+            redrawScreen();
+            lastDropTime = timestamp;
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    requestAnimationFrame(gameLoop);
+
+    </script>
 </body>
 </html>
