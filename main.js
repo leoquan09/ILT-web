@@ -1,5 +1,7 @@
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
+const underview = document.getElementById('iframe');
+const pauseBtn = document.getElementById('pauseBtn');
 const CELL_SIZE = 30;
 const SCREEN_WIDTH = 10 * CELL_SIZE;
 const SCREEN_HEIGHT = 20 * CELL_SIZE;
@@ -43,7 +45,7 @@ const pieceConfigs = [
             [0, 1, 0],
             [1, 1, 0]
         ]
-    }, 
+    },
     {
         name: "L",
         color: "Orange",
@@ -115,17 +117,17 @@ function isValidPosition(shape, offsetX, offsetY) {
 }
 
 function rotateCW(piece) {
-    let newRot = piece.shape[0].map((_, colIndex) => 
+    let newRot = piece.shape[0].map((_, colIndex) =>
         piece.shape.map(row => row[colIndex]).reverse()
     );
     if (isValidPosition(newRot, piece.x, piece.y)) {
         piece.shape = newRot;
     }
     return piece;
-};
+}
 
 function rotateCCW(piece) {
-    let newRot = piece.shape[0].map((_, colIndex) => 
+    let newRot = piece.shape[0].map((_, colIndex) =>
         piece.shape.map(row => row[colIndex])
     ).reverse();
 
@@ -136,6 +138,8 @@ function rotateCCW(piece) {
 }
 
 let active = getNewActive();
+let gameover = false;
+let paused = false;
 renderPiece(active);
 
 function renderPiece(piece) {
@@ -167,6 +171,7 @@ function stampPieceAndGetNew() {
     }
     checkAndClearLines();
     active = getNewActive();
+    if (!isValidPosition(active.shape, active.x, active.y)) gameover = true;
 }
 
 function checkAndClearLines() {
@@ -182,7 +187,7 @@ function checkAndClearLines() {
             clearableLines.push(row);
         }
     }
-    
+
     for (let row = clearableLines.length - 1; row >= 0; row--) {
         grid.splice(clearableLines[row], 1);
     }
@@ -208,7 +213,25 @@ function redrawScreen() {
     renderPiece(active);
 }
 
+function setPausedState(nextPaused) {
+    paused = nextPaused;
+    if (paused) {
+        underview.style.display = 'block';
+        pauseBtn.textContent = 'Log In';
+    } else {
+        underview.style.display = 'none';
+        pauseBtn.textContent = 'Pause Game';
+        window.focus();
+    }
+}
+
 document.addEventListener('keypress', (e) => {
+    if (gameover) return;
+    if (e.key === 'r') {
+        setPausedState(!paused);
+        return;
+    }
+    if (paused) return;
     if (e.key === 'd') {
         if (isValidPosition(active.shape, active.x + 1, active.y)) {
             active.x += 1;
@@ -225,28 +248,45 @@ document.addEventListener('keypress', (e) => {
         applyGravity();
         redrawScreen();
     }
+    if (e.key === 'w') {
+        while (isValidPosition(active.shape, active.x, active.y + 1)) {
+            applyGravity();
+        }
+        stampPieceAndGetNew();
+        redrawScreen();
+    }
 });
 
+pauseBtn.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    setPausedState(!paused);
+    if (gameover) return;
+});
 
 document.addEventListener('keydown', (e) => {
+    if (paused) return;
+    if (gameover) return;
     if (e.key === 'ArrowRight') {
         rotateCW(active);
         redrawScreen();
     }
     if (e.key === 'ArrowLeft') {
-        rotateCCW(active)
+        rotateCCW(active);
         redrawScreen();
     }
 });
 
 let lastDropTime = 0;
 function gameLoop(timestamp) {
-    if (timestamp - lastDropTime >= 500) {
+    if (gameover) return;
+    if (paused) {
+        lastDropTime = timestamp;
+    } else if (timestamp - lastDropTime >= 500) {
         applyGravity();
         redrawScreen();
         lastDropTime = timestamp;
     }
-    let game = requestAnimationFrame(gameLoop);
+    requestAnimationFrame(gameLoop);
 }
 
-let game = requestAnimationFrame(gameLoop);
+requestAnimationFrame(gameLoop);

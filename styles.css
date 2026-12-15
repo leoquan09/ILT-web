@@ -1,12 +1,39 @@
 body {
-  display: flex;
-  justify-content: center; /* Centers horizontally */
-  align-items: center;     /* Centers vertically */
-  min-height: 100vh;       /* Makes the body fill the full screen height */
-  margin: 0;               /* Removes default browser margin */
-  background-color: #111;  /* Optional: page background outside the canvas */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #111;
 }
 
 canvas {
-  background-color: #1e1e1e;
+    background-color: #1e1e1e;
+}
+
+iframe {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #fff;
+    z-index: 9999;
+}
+
+#pauseBtn {
+    position: fixed;
+    top: 6px;
+    right: 294px;
+    z-index: 10000;
+    padding: 11px 18px;
+    background-color: #2b2b2b;
+    color: #e8e8e8;
+    border: 1px solid #4a4a4a;
+    border-radius: 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.2;
+    cursor: pointer;
 }
