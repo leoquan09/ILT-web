@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="stylesheet" href="styles.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Desmos</title>
-    <style>
+    <!-- <style>
         * {
             box-sizing: border-box;
         }
@@ -100,7 +101,7 @@
             background-color: #fff;
             z-index: 9999;
         }
-    </style>
+    </style> -->
 </head>
 <body>
     <main class="game-layout">
@@ -111,7 +112,8 @@
         </aside>
     </main>
     <iframe src="https://www.desmos.com/calculator" id="iframe"></iframe>
-    <script>
+    <script src="main.js"></script>
+    <!-- <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const underview = document.getElementById('iframe');
@@ -472,6 +474,6 @@
         }
 
         requestAnimationFrame(gameLoop);
-    </script>
+    </script> -->
 </body>
 </html>
