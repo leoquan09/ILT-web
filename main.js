@@ -217,15 +217,19 @@ function checkAndClearLines() {
     if (clearableLines.legnth === 4) {
         score += 800;
         linesCleared += 4;
+        clearSound(4);
     } else if (clearableLines.length === 3) {
         score += 500;
         linesCleared += 3;
+        clearSound(3);
     } else if (clearableLines.length === 2) {
         score += 300;
         linesCleared += 2;
+        clearSound(2);
     } else if (clearableLines.length === 1) {
         score += 100;
         linesCleared += 1;
+        clearSound(1);
     }
     updateScores();
 }
@@ -348,53 +352,71 @@ function triggerBodyThump(startFreq, endFreq, duration, peakGain, type = 'sine',
     osc.stop(start + duration + 0.005);
 }
 
-// 1. Rotation - Cherry MX Black (tighter mid-clack + crisp nylon tick)
 function rotationSound() {
     unlockAudio();
-    triggerBodyThump(260, 92, 0.032, 0.34, 'triangle', 0);
-    triggerImpulse(0.018, 2150, 2.0, 0.28, 'bandpass', 0.002);
+    // Bright click transient matching the movement feel
+    triggerImpulse(0.006, 5100, 4.0, 0.44, 'bandpass', 0);
+    // Crisp high-mid snap
+    triggerImpulse(0.006, 2950, 2.8, 0.28, 'bandpass', 0.001);
+    // Slightly lower click body than movement so rotations feel distinct
+    triggerBodyThump(540, 190, 0.013, 0.24, 'triangle', 0.001);
 }
 
-// 2. Move L/R + Soft Drop - Gateron Ink Black (deep, short "thock" for fast repeats)
+// 2. Move L/R + Soft Drop - Crisp Clicky Switch / Mouse Click
 function softDrop_Move_Sound() {
     unlockAudio();
-    triggerBodyThump(165, 56, 0.038, 0.42, 'sine', 0);
-    triggerImpulse(0.014, 950, 1.1, 0.16, 'lowpass', 0.001);
+    // Sharp, bright microswitch snap
+    triggerImpulse(0.006, 5400, 4.2, 0.48, 'bandpass', 0);
+    // Secondary high-mid click transient for extra crispness
+    triggerImpulse(0.005, 3200, 3.0, 0.28, 'bandpass', 0.001);
+    // Tiny, short plastic click body
+    triggerBodyThump(760, 260, 0.011, 0.22, 'triangle', 0.001);
 }
 
-// 3. Hard Drop - Everglide Oreo (snappy tactile snap + punchier clack)
+// 3. Hard Drop - Heavy Forceful Thock (no screen shake)
 function hardDropSound() {
     unlockAudio();
-    // Initial tactile bump
-    triggerImpulse(0.011, 3400, 2.8, 0.36, 'bandpass', 0);
-    // Bottom-out clack + body
-    triggerBodyThump(390, 105, 0.048, 0.44, 'triangle', 0.009);
-    triggerImpulse(0.022, 2750, 2.1, 0.34, 'bandpass', 0.009);
+    const start = audioCtx.currentTime;
+
+    // Deep sub-bass slam
+    const subOsc = audioCtx.createOscillator();
+    const subGain = audioCtx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(115 * jitter(0.04), start);
+    subOsc.frequency.exponentialRampToValueAtTime(30 * jitter(0.04), start + 0.13);
+
+    subGain.gain.setValueAtTime(0.0001, start);
+    subGain.gain.linearRampToValueAtTime(0.78 * jitter(0.05), start + 0.006);
+    subGain.gain.exponentialRampToValueAtTime(0.001, start + 0.135);
+
+    subOsc.connect(subGain);
+    subGain.connect(audioCtx.destination);
+    subOsc.start(start);
+    subOsc.stop(start + 0.14);
+
+    // Stronger low-end body thud
+    triggerBodyThump(150, 36, 0.075, 0.45, 'sine', 0.003);
+
+    // Heavier muffled housing impact
+    triggerImpulse(0.032, 240, 0.8, 0.34, 'lowpass', 0.003);
 }
 
-// 4. Line Clear - Clean synth chime
-function clearSound() {
+// 4. Line Clear - Rapid Switch Cascade + Confirmation Ping
+function clearSound(lines = 1) {
     unlockAudio();
-    const now = audioCtx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    const hits = Math.min(5, 2 + lines);
 
-    notes.forEach((freq, idx) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const startTime = now + idx * 0.045;
+    // Fast series of crisp switch clicks as rows clear
+    for (let i = 0; i < hits; i++) {
+        const delay = i * 0.035;
+        triggerImpulse(0.006, 4600 + i * 250, 3.8, 0.34, 'bandpass', delay);
+        triggerBodyThump(520 + i * 50, 180, 0.012, 0.2, 'triangle', delay);
+    }
 
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, startTime);
-
-        gain.gain.setValueAtTime(0.0001, startTime);
-        gain.gain.linearRampToValueAtTime(0.2, startTime + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.18);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + 0.185);
-    });
+    // Final low thocky impact to close out the clear
+    const endDelay = hits * 0.035 + 0.01;
+    triggerBodyThump(130, 38, 0.07, 0.48, 'sine', endDelay);
+    triggerImpulse(0.022, 260, 0.9, 0.25, 'lowpass', endDelay);
 }
 
 document.addEventListener('keypress', (e) => {
