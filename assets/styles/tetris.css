@@ -94,6 +94,10 @@ body::after {
   image-rendering: pixelated;
 }
 
+#canvas:focus {
+  outline: none;
+}
+
 /* Screen labels */
 .screen-label,
 .screen-footer {
