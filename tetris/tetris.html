@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/assets/styles/tetris.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desmos</title>
+</head>
+
+<body>
+
+    <main class="game-layout">
+
+        <section class="game-screen">
+            <canvas id="canvas"></canvas>
+        </section>
+
+        <aside class="side-panel">
+
+            <div class="panel-title">CONTROL DECK</div>
+
+            <button id="pauseBtn" type="button">PAUSE GAME</button>
+            <button id="restartBtn" type="button">RESTART</button>
+            <button id="shopBtn" type="button">SHOP</button>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <span class="stat-label">TETRONS</span>
+                    <p id="score">0</p>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">LINES CLEARED</span>
+                    <p id="lines">0</p>
+                </div>
+            </div>
+
+            <div class="panel-decoration">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+            <p class="system-status">SYSTEM ONLINE</p>
+
+        </aside>
+
+    </main>
+
+    <iframe src="https://www.desmos.com/calculator" id="iframe"></iframe>
+
+    <iframe src="tetrisShop.html" id="shopView"></iframe>
+
+    <script src="/tetris/tetris.js"></script>
+
+</body>
+
+</html>

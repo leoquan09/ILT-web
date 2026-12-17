@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="../assets/styles/tetris.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desmos</title>
+    <link rel="icon" type="image/png" href="../assets/images/desmos-logo.png">
+</head>
+<body>
+    <main class="game-layout">
+        <section class="game-screen">
+            <div class="screen-label">TETRON SHOP</div>
+
+            <ul class="shop-list">
+                <li class="shop-item">
+                    <h3>SEE NEXT PIECE</h3>
+                    <p>See the next piece in your queue to plan ahead.</p>
+                    <div class="shop-meta">
+                        <span class="shop-cost">250 TETRONS</span>
+                        <button type="button" class="buy-btn" data-upgrade="nextPiece" data-cost="250">BUY</button>
+                    </div>
+                </li>
+
+                <li class="shop-item">
+                    <h3>HOLD PIECES</h3>
+                    <p>Hold you active piece to save for later. Great for getting combo's and such!</p>
+                    <div class="shop-meta">
+                        <span class="shop-cost">400 TETRONS</span>
+                        <button type="button" class="buy-btn" data-upgrade="holdPiece" data-cost="400">BUY</button>
+                    </div>
+                </li>
+
+                <li class="shop-item">
+                    <h3>TECHNO SOUND THEME</h3>
+                    <p>Switch your sound theme to a more modern, techno theme rather than the default keyboard mouse theme.</p>
+                    <div class="shop-meta">
+                        <span class="shop-cost">600 TETRONS</span>
+                        <button type="button" class="buy-btn" data-upgrade="technoAudio" data-cost="600">BUY</button>
+                    </div>
+                </li>
+            </ul>
+
+            <div class="screen-footer">SPEND TETRONS • UPGRADE YOUR BOARD</div>
+        </section>
+
+        <aside class="side-panel">
+            <h1 class="panel-title">SHOP<br>CONTROLS</h1>
+            <button id="pauseBtn" type="button">Pause Game</button>
+            <button id="return" type="button">Back to Game</button>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <span class="stat-label">TETRONS</span>
+                    <p id="score">0</p>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">LINES</span>
+                    <p id="lines">0</p>
+                </div>
+            </div>
+
+            <div class="panel-decoration">
+                <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="system-status">SHOP ONLINE</div>
+        </aside>
+    </main>
+
+    <iframe src="https://www.desmos.com/calculator" id="iframe"></iframe>
+    <script src="tetrisShop.js"></script>
+</body>
+</html>
