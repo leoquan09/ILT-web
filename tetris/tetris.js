@@ -4,7 +4,7 @@ const pauseView = document.getElementById('iframe');
 const shopView = document.getElementById('shopView');
 const pauseBtn = document.getElementById('pauseBtn');
 const shopBtn = document.getElementById('shopBtn');
-const CELL_SIZE = 30;
+const CELL_SIZE = 40;
 const SCREEN_WIDTH = 10 * CELL_SIZE;
 const SCREEN_HEIGHT = 20 * CELL_SIZE;
 

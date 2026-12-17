@@ -8,30 +8,32 @@
 </head>
 <body>
     <div class="crt-static" id="crtStatic"></div>
-
     <canvas id="bgCanvas"></canvas>
-    <div class="spotlight"></div>
 
-    <div class="content">
+    <main class="content">
         <h1>I Love Tetris</h1>
-        <p class="subtitle">Securely | GoGuardian | Blocksi | Linewize | Lightspeed </p>
-        <div class="hover-container">
-            Directions
-            <div class="popup-box">
-                <pre class="instructions">
-<red><strong>W</strong></red> - Hard Drop
-<red><strong>S</strong></red> - Soft Drop
-<blue><strong>A</strong></blue> - Move Left
-<blue><strong>D</strong></blue> - Move Right
-<green><strong>R</strong></green> - Productive Pause
-<green><strong>Login Button</strong></green> - Resume
-<purple><strong><--</strong></purple> - Counterclockwise
-<purple><strong>--></strong></purple> - Clockwise</pre>
-            </div>
-        </div>
+        <p class="subtitle">Bypasses Classroom Management Extensions</p>
 
-        <button class="launch-btn" type="button" onclick="launchGame()">Launch</button>
-    </div>
+        <div class="actions">
+            <div class="hover-container" tabindex="0">
+                Directions
+                <div class="popup-box">
+                    <div class="instructions">
+                        <div class="row"><span class="key pink">W</span><span>Hard Drop</span></div>
+                        <div class="row"><span class="key pink">S</span><span>Soft Drop</span></div>
+                        <div class="row"><span class="key cyan">A</span><span>Move Left</span></div>
+                        <div class="row"><span class="key cyan">D</span><span>Move Right</span></div>
+                        <div class="row"><span class="key green">Pause / R</span><span>Desmos Pause</span></div>
+                        <div class="row"><span class="key green">Desmos Login</span><span>Resume</span></div>
+                        <div class="row"><span class="key yellow">&lt;--</span><span>Counterclockwise</span></div>
+                        <div class="row"><span class="key yellow">--&gt;</span><span>Clockwise</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="launch-btn" type="button" onclick="launchGame()">Launch</button>
+        </div>
+    </main>
 
     <script src="main.js"></script>
 </body>
