@@ -121,6 +121,8 @@ h1 {
 /* Shared button styling */
 .hover-container,
 .launch-btn {
+    width: 260px;
+    text-align: center;
     font-family: 'Press Start 2P', monospace;
     cursor: pointer;
     user-select: none;
@@ -131,8 +133,8 @@ h1 {
 /* Directions button */
 .hover-container {
     position: relative;
-    padding: 14px 28px;
-    font-size: 12px;
+    padding: 16px 24px;
+    font-size: 13px;
     color: #11131c;
     background: var(--yellow);
     border: 3px solid #11131c;
