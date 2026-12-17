@@ -548,6 +548,16 @@ restartBtn.addEventListener('click', (e) => {
     restartGame();
 });
 
+window.addEventListener('DOMContentLoaded', () => {
+  canvas.focus();
+});
+
+canvas.focus();
+
+canvas.addEventListener('mousedown', () => {
+  canvas.focus();
+});
+
 let lastDropTime = 0;
 let animationFrameId = null;
 updateScores();
