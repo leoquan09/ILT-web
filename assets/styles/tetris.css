@@ -57,10 +57,12 @@ body::after {
 }
 
 .game-layout {
-  width: min(760px, 92vw);
-  height: min(92vh, 820px);
+  width: fit-content;   /* Wraps horizontally around game-screen + side-panel */
+  height: fit-content;  /* Wraps vertically around the tallest child */
+  max-width: 96vw;
+  max-height: 96vh;
   display: flex;
-  align-items: center; /* Prevents .game-screen from stretching vertically */
+  align-items: stretch; /* Keeps .side-panel matching .game-screen height */
   gap: 12px;
   padding: 12px;
   background: linear-gradient(145deg, #202449, #11142d);
@@ -85,8 +87,8 @@ body::after {
 
 #canvas {
   display: block;
-  /* Uses your HTML width/height attributes (or JS dimensions) as the base size */
-  max-height: calc(min(92vh, 820px) - 105px); /* Scales down safely if viewport is short */
+  /* Remove fixed 820px cap; only clamp if larger than the browser window */
+  max-height: calc(96vh - 105px);
   width: auto;
   aspect-ratio: 1 / 2;
   image-rendering: pixelated;
