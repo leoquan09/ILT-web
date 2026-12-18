@@ -98,6 +98,16 @@ function setShopPaused(nextPaused) {
     }
 }
 
+document.addEventListener('keydown', (e) => {
+    if (gameover) return;
+
+    if (e.code === 'KeyR' || e.code === 'Escape') {
+        if (e.repeat) return;
+        setPausedState(!paused);
+        return;
+    }
+})
+
 if (pauseBtn) {
     pauseBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -120,6 +130,7 @@ if (returnBtn) {
         }
     });
 }
+
 
 syncStats();
 syncUpgradeButtons();

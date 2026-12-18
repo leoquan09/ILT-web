@@ -283,7 +283,6 @@ body::after {
 .upgrades-panel {
     position: fixed;
     top: 50%;
-    left: 0;
     width: 300px;
     height: min(85vh, 720px);
     z-index: 4;
@@ -302,12 +301,12 @@ body::after {
 }
 
 .upgrades-panel.active {
-    transform: translateY(-50%) translateX(calc(var(--panel-anchor-x, 150px) - 100%));
+    transform: translateY(-50%) translateX(calc(var(--panel-anchor-x, -60px) - 100%));
 }
 
 .expand-upgrades {
     position: absolute;
-    left: 6px;
+    left: 15px;
     top: 50%;
     transform: translateY(-50%);
     font-size: 26px;

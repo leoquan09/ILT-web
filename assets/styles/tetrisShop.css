@@ -12,6 +12,7 @@
   --yellow: #ffe66d;
   --green: #83ffb2;
   --white: #f5f2ff;
+  --light-blue: #25a2f6;
 }
 
 body {
@@ -99,23 +100,36 @@ body::after {
 }
 
 /* Screen labels */
-.screen-label,
-.screen-footer {
+.screen-label {
+  display: flex;
+  justify-content: space-between;
+
   width: 100%;
   min-width: 0;
   flex-shrink: 0;
-  padding: 12px 4px;
+  padding: 12px 6px;
   font-family: 'Press Start 2P', monospace;
-  font-size: 9px;
-  text-align: center;
-  letter-spacing: 2px;
+  font-size: 15px;
+  letter-spacing: 3px;
   color: var(--cyan);
   background: #151832;
 }
 
+.screen-label div {
+  display: flex;
+  justify-content: last;
+}
+
 .screen-footer {
+  display: flex;
+  justify-content: space-around;
+
+  width: 100%;
+  background: #151832;
+  padding: 12px 4px;
+  font-size: 10px;
+
   color: var(--pink);
-  font-size: 8px;
 }
 
 .side-panel {
@@ -131,15 +145,30 @@ body::after {
   box-shadow: inset 0 0 20px rgba(189, 101, 255, 0.05);
 
   position: fixed;
-  top: 55px;
-  right: 305px;
+  top: 6vh;
+  right: 22vw;
   z-index: 0;
 
   transition: all 0.5s ease;
 }
 
 .side-panel:hover {
-  transform: translateX(200px)
+  transform: translateX(190px)
+}
+
+.controls-hint {
+  position: absolute;
+  top: 28vh;
+  left: 14.1vw;
+
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+
+  transition: all 0.3s ease;
+}
+
+.side-panel:hover .controls-hint {
+  color: #111228;
 }
 
 .panel-title {
@@ -287,9 +316,7 @@ body::after {
 }
 
 .side-panel button:disabled:hover,
-.side-panel button:disabled:active,
-.buy-btn:disabled:hover,
-.buy-btn:disabled:active {
+.side-panel button:disabled:active {
   filter: none;
   transform: none;
   box-shadow: 2px 2px 0 #070817;
@@ -297,17 +324,23 @@ body::after {
 }
 
 /* Base disabled look for arcade buttons */
-.side-panel button:disabled,
-.buy-btn:disabled {
-  background: #272a4a;
-  color: #8c87b0;
-  border-color: #1c1e36;
-  box-shadow: 2px 2px 0 #070817;
-  opacity: 0.7;
-  cursor: not-allowed;
+.buy-btn {
+  border-top: none;
+  border-left: none;
+  border-bottom: 3px solid #7a1d1d;
+
+  background-color: #8a1f1f;
+  color: #c97070;
+  padding: 5px;
+
+  transition: all 0.25s ease
 }
 
-/* Distinct look for already-owned shop upgrades */
+.buy-btn:hover {
+  filter: brightness(1.25)
+}
+
+/* Already Owned Upgrades */
 .buy-btn.is-owned,
 .buy-btn.is-owned:disabled {
   background: #17352b;
@@ -318,12 +351,13 @@ body::after {
   cursor: default;
 }
 
-/* Optional: highlight affordable unowned items */
+/* Highlight Affordable Unowned */
 .buy-btn.can-afford:not(:disabled) {
   background: var(--yellow);
   color: #11132d;
   border-color: #ae9634;
 }
+
 
 /* iFrames */
 #iframe,
@@ -358,19 +392,19 @@ body::after {
   background: #1b1e40;
   border: 2px solid #514d80;
   box-shadow: 4px 4px 0 #070817;
+  
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: space-between;
 }
 
-.shop-item h3 {
-  font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
-  line-height: 1.5;
-  color: var(--cyan);
+.shop-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
 }
 
-.shop-item p {
-  font-size: 20px;
-  color: var(--white);
+.shop-cost {
+  color: var(--light-blue)
 }

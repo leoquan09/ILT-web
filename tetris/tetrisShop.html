@@ -10,12 +10,16 @@
 <body>
     <main class="game-layout">
         <section class="game-screen">
-            <div class="screen-label">TETRON SHOP</div>
+            <div class="screen-label">
+                UPGRADE SHOP
+                <div>TETRONS:<span id="score">0</span></div>
+            </div>
 
             <ul class="shop-list">
                 <li class="shop-item">
-                    <h3>SEE NEXT PIECE</h3>
-                    <p>See the next piece in your queue to plan ahead.</p>
+                    <h3 class="item-title">SEE NEXT PIECE</h3>
+                    <p class="item-desc-txt">See the next piece in your queue to plan ahead.</p>
+                    
                     <div class="shop-meta">
                         <span class="shop-cost">250 TETRONS</span>
                         <button type="button" class="buy-btn" data-upgrade="nextPiece" data-cost="250">BUY</button>
@@ -23,8 +27,9 @@
                 </li>
 
                 <li class="shop-item">
-                    <h3>HOLD PIECES</h3>
-                    <p>Hold you active piece to save for later. Great for getting combo's and such!</p>
+                    <h3 class="item-title">HOLD PIECES</h3>
+                    <p class="item-desc-txt">Hold you active piece to save for later.</p>
+
                     <div class="shop-meta">
                         <span class="shop-cost">400 TETRONS</span>
                         <button type="button" class="buy-btn" data-upgrade="holdPiece" data-cost="400">BUY</button>
@@ -32,8 +37,9 @@
                 </li>
 
                 <li class="shop-item">
-                    <h3>TECHNO SOUND THEME</h3>
-                    <p>Switch your sound theme to a more modern, techno theme rather than the default keyboard mouse theme.</p>
+                    <h3 class="item-title">TECHNO SOUND THEME</h3>
+                    <p class="item-desc-txt">Switch from the Default to Techno Keyboard Sounds</p>
+
                     <div class="shop-meta">
                         <span class="shop-cost">600 TETRONS</span>
                         <button type="button" class="buy-btn" data-upgrade="technoAudio" data-cost="600">BUY</button>
@@ -46,26 +52,28 @@
     </main>
 
     <aside class="side-panel">
-            <h1 class="panel-title">SHOP<br>CONTROLS</h1>
-            <button id="pauseBtn" type="button">Pause Game</button>
-            <button id="return" type="button">Back to Game</button>
+        <h1 class="panel-title">SHOP<br>CONTROLS</h1>
+        <button id="pauseBtn" type="button">Pause Game</button>
+        <button id="return" type="button">Back to Game</button>
 
-            <div class="stats">
-                <div class="stat-box">
-                    <span class="stat-label">TETRONS</span>
-                    <p id="score">0</p>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-label">LINES</span>
-                    <p id="lines">0</p>
-                </div>
-            </div>
+        <p class="controls-hint">> CONTROLS ></p>
 
-            <div class="panel-decoration">
-                <span></span><span></span><span></span><span></span>
+        <div class="stats">
+            <div class="stat-box">
+                <span class="stat-label">TETRONS</span>
+                <p id="score">0</p>
             </div>
-            <div class="system-status">SHOP ONLINE</div>
-        </aside>
+            <div class="stat-box">
+                <span class="stat-label">LINES</span>
+                <p id="lines">0</p>
+            </div>
+        </div>
+
+        <div class="panel-decoration">
+            <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="system-status">SHOP ONLINE</div>
+    </aside>
 
     <iframe src="https://www.desmos.com/calculator" id="iframe"></iframe>
     <script src="tetrisShop.js"></script>
