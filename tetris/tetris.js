@@ -139,9 +139,20 @@ function rotateCCW(piece) {
     return piece;
 }
 
+const defaultUpgrades = {
+    nextPiece: false,
+    holdPiece: false,
+    technoAudio: false
+};
+
 let active = getNewActive();
-let score = Number.isFinite(Number(localStorage.getItem('tetrons'))) ? Number(localStorage.getItem('tetrons')) : 0;
-let linesCleared = Number.isFinite(Number(localStorage.getItem('lines'))) ? Number(localStorage.getItem('lines')) : 0;
+let heldPiece = null;
+let canHold = true;
+
+let score = fetchScore();
+let linesCleared = fetchLines();
+let upgrades = fetchUpgrades();
+
 const scoreText = document.getElementById('score');
 const linesText = document.getElementById('lines');
 let gameover = false;
@@ -159,6 +170,32 @@ function drawCell(col, row, color) {
     );
 }
 
+function fetchScore() {
+    const val = Number(localStorage.getItem('tetrons'));
+    return Number.isFinite(val) ? val : 0;
+}
+
+function fetchLines() {
+    const val = Number(localStorage.getItem('lines'));
+    return Number.isFinite(val) ? val : 0;
+}
+
+function fetchUpgrades() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('upgrades'));
+        return { ...defaultUpgrades, ...(saved && typeof saved === 'object' ? saved : {}) };
+    } catch {
+        return { ...defaultUpgrades };
+    }
+}
+
+function syncFromStorage() {
+    score = fetchScore();
+    linesCleared = fetchLines();
+    upgrades = fetchUpgrades();
+    updateScores();
+}
+
 function increaseScore(increaseAmount) {
      score += increaseAmount;
      localStorage.setItem('tetrons', Number(score));
@@ -167,6 +204,33 @@ function increaseScore(increaseAmount) {
 function increaseLines(increaseAmount) {
     linesCleared += increaseAmount;
     localStorage.setItem('lines', Number(linesCleared));
+}
+
+function createPieceFromName(pieceName) {
+    const template = pieceConfigs.find(p => p.name === pieceName);
+    return {
+        name: template.name,
+        color: template.color,
+        shape: template.shape,
+        x: 3,
+        y: 0
+    };
+}
+
+function holdActivePiece() {
+    if (!upgrades.holdPiece || !canHold) return;
+    const currentName = active.name;
+
+    if (heldPiece === null) {
+        heldPiece = currentName;
+        active = getNewActive();
+    } else {
+        active = createPieceFromName(heldPiece);
+        heldPiece = currentName;
+    }
+
+    canHold = false;
+    redrawScreen();
 }
 
 function renderPiece(piece) {
@@ -178,6 +242,22 @@ function renderPiece(piece) {
             }
         }
     }
+}
+
+function renderGhostPiece(piece) {
+    let ghostY = piece.y;
+    while (isValidPosition(piece.shape, piece.x, ghostY +1)) {
+        ghostY++;
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.4; 
+    renderPiece({
+        shape: piece.shape,
+        color: piece.color,
+        x: piece.x,
+        y: ghostY
+    });
+    ctx.restore();
 }
 
 function applyGravity() {
@@ -198,6 +278,7 @@ function stampPieceAndGetNew() {
     }
     checkAndClearLines();
     active = getNewActive();
+    canHold = true;
     if (!isValidPosition(active.shape, active.x, active.y)) gameover = true;
 }
 
@@ -288,6 +369,7 @@ function redrawScreen() {
     drawGridLines();
     drawGrid();
     renderPiece(active);
+    renderGhostPiece(active);
 }
 
 function setPausedState(nextPaused) {
@@ -307,8 +389,12 @@ function setShopState(nextInShop) {
     shopView.style.display = inShop ? 'block' : 'none';
     shopBtn.classList.toggle('is-open', inShop);
 
+    if (!inShop) {
+        syncFromStorage();
+    }
+    
     if (!paused && !inShop) {
-        lastDropTime = performance.now();
+        lastDropTime = performancenow();
         window.focus();
     }
 }
@@ -323,7 +409,6 @@ function jitter(amount = 0.06) {
     return 1 + (Math.random() * 2 - 1) * amount;
 }
 
-// Short filtered noise impulse for switch/keycap transient
 function triggerImpulse(duration, filterFreq, Q, gainAmount, filterType = 'bandpass', delay = 0) {
     const start = audioCtx.currentTime + delay;
     const bufferSize = Math.max(1, Math.floor(audioCtx.sampleRate * duration));
@@ -331,7 +416,6 @@ function triggerImpulse(duration, filterFreq, Q, gainAmount, filterType = 'bandp
     const data = buffer.getChannelData(0);
 
     for (let i = 0; i < bufferSize; i++) {
-        // Fast exponential decay envelope baked into the impulse
         const env = Math.exp(-i / (bufferSize * 0.28));
         data[i] = (Math.random() * 2 - 1) * env;
     }
@@ -355,7 +439,6 @@ function triggerImpulse(duration, filterFreq, Q, gainAmount, filterType = 'bandp
     noise.start(start);
 }
 
-// Damped low-mid body thump (case + keycap resonance)
 function triggerBodyThump(startFreq, endFreq, duration, peakGain, type = 'sine', delay = 0) {
     const start = audioCtx.currentTime + delay;
     const osc = audioCtx.createOscillator();
@@ -378,26 +461,18 @@ function triggerBodyThump(startFreq, endFreq, duration, peakGain, type = 'sine',
 
 function rotationSound() {
     unlockAudio();
-    // Bright click transient matching the movement feel
     triggerImpulse(0.006, 5100, 4.0, 0.44, 'bandpass', 0);
-    // Crisp high-mid snap
     triggerImpulse(0.006, 2950, 2.8, 0.28, 'bandpass', 0.001);
-    // Slightly lower click body than movement so rotations feel distinct
     triggerBodyThump(540, 190, 0.013, 0.24, 'triangle', 0.001);
 }
 
-// 2. Move L/R + Soft Drop - Crisp Clicky Switch / Mouse Click
 function softDrop_Move_Sound() {
     unlockAudio();
-    // Sharp, bright microswitch snap
     triggerImpulse(0.006, 5400, 4.2, 0.48, 'bandpass', 0);
-    // Secondary high-mid click transient for extra crispness
     triggerImpulse(0.005, 3200, 3.0, 0.28, 'bandpass', 0.001);
-    // Tiny, short plastic click body
     triggerBodyThump(760, 260, 0.011, 0.22, 'triangle', 0.001);
 }
 
-// 3. Hard Drop - Heavy Forceful Thock (no screen shake)
 function hardDropSound() {
     unlockAudio();
     const start = audioCtx.currentTime;
@@ -418,70 +493,80 @@ function hardDropSound() {
     subOsc.start(start);
     subOsc.stop(start + 0.14);
 
-    // Stronger low-end body thud
     triggerBodyThump(150, 36, 0.075, 0.45, 'sine', 0.003);
 
-    // Heavier muffled housing impact
     triggerImpulse(0.032, 240, 0.8, 0.34, 'lowpass', 0.003);
 }
 
-// 4. Line Clear - Rapid Switch Cascade + Confirmation Ping
 function clearSound(lines = 1) {
     unlockAudio();
     const hits = Math.min(5, 2 + lines);
-
-    // Fast series of crisp switch clicks as rows clear
+    
     for (let i = 0; i < hits; i++) {
         const delay = i * 0.035;
         triggerImpulse(0.006, 4600 + i * 250, 3.8, 0.34, 'bandpass', delay);
         triggerBodyThump(520 + i * 50, 180, 0.012, 0.2, 'triangle', delay);
     }
 
-    // Final low thocky impact to close out the clear
     const endDelay = hits * 0.035 + 0.01;
     triggerBodyThump(130, 38, 0.07, 0.48, 'sine', endDelay);
     triggerImpulse(0.022, 260, 0.9, 0.25, 'lowpass', endDelay);
 }
 
-document.addEventListener('keypress', (e) => {
+document.addEventListener('keydown', (e) => {
     if (gameover) return;
-    if (e.key === 'r' || e.key === 'R' || e.key === 'Escape' || e.code === 'Escape') {
-        setPausedState(!paused);
+
+    if (e.code === 'KeyR' || e.code === 'Escape') {
+        if (e.repeat) return;
+        if (inShop) {
+            setShopState(false);
+        } else {
+            setPausedState(!paused);
+        }
         return;
     }
-    if (paused) return;
-    if (e.key === 'd') {
-        if (isValidPosition(active.shape, active.x + 1, active.y)) {
-            active.x += 1;
-            redrawScreen();
 
-            softDrop_Move_Sound()
-        }
+    if (paused || inShop) return;
+
+    if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (e.repeat) return;
+        e.preventDefault();
+        holdActivePiece();
+    } else if (e.code === 'KeyD') {
+    if (isValidPosition(active.shape, active.x + 1, active.y)) {
+        active.x += 1;
+        redrawScreen();
+        softDrop_Move_Sound();
     }
-    if (e.key === 'a') {
+    } else if (e.code === 'KeyA') {
         if (isValidPosition(active.shape, active.x - 1, active.y)) {
             active.x -= 1;
             redrawScreen();
-
-            softDrop_Move_Sound()
+            softDrop_Move_Sound();
         }
-    }
-    if (e.key === 's') {
+    } else if (e.code === 'KeyS') {
         applyGravity();
         redrawScreen();
-
-        softDrop_Move_Sound()
-    }
-    if (e.key === 'w') {
+        softDrop_Move_Sound();
+    } else if (e.code === 'KeyW') {
+        if (e.repeat) return;
         while (isValidPosition(active.shape, active.x, active.y + 1)) {
             applyGravity();
         }
         stampPieceAndGetNew();
         redrawScreen();
-
-        hardDropSound()
+        hardDropSound();
+    } else if (e.code === 'ArrowRight') {
+        rotateCW(active);
+        redrawScreen();
+        rotationSound();
+    } else if (e.code === 'ArrowLeft') {
+        rotateCCW(active);
+        redrawScreen();
+        rotationSound();
     }
 });
+
 
 pauseBtn.addEventListener('mousedown', (e) => {
     e.preventDefault();
@@ -495,23 +580,13 @@ shopBtn.addEventListener('mousedown', (e) => {
     if (gameover) return;
 }); 
 
-document.addEventListener('keydown', (e) => {
-    if (paused) return;
-    if (gameover) return;
-    if (e.key === 'ArrowRight') {
-        rotateCW(active);
-        redrawScreen();
+const expand_btn = document.querySelector('.expand-upgrades');
+const upgrades_panel = document.querySelector('.upgrades-panel');
 
-        rotationSound()
-    }
-    if (e.key === 'ArrowLeft') {
-        rotateCCW(active);
-        redrawScreen();
-
-        rotationSound()
-    }
+expand_btn.addEventListener('click', () => {
+  upgrades_panel.classList.toggle('active');
+  expand_btn.textContent = upgrades_panel.classList.contains('active') ? '>' : '<';
 });
-
 
 const restartBtn = document.getElementById('restartBtn');
 
@@ -524,6 +599,8 @@ function restartGame() {
     grid = Array.from({ length: 20 }, () => Array(10).fill(0));
     bag = ["T", "O", "J", "L", "S", "Z", "I"];
     active = getNewActive();
+    canHold = true;
+    heldPiece = null;
     gameover = false;
     paused = false;
     inShop = false;
