@@ -375,8 +375,10 @@ function redrawScreen() {
 function setPausedState(nextPaused) {
     paused = nextPaused;
     pauseView.style.display = paused ? 'block' : 'none';
-    pauseBtn.classList.toggle('is-paused', paused);
-    pauseBtn.textContent = paused ? 'Log In' : 'Pause Game';
+    if (returnFromPauseBtn) {
+        returnFromPauseBtn.style.display = paused ? 'block' : 'none';
+    }
+    pauseBtn.textContent = paused ? 'RESUME GAME' : 'PAUSE GAME';
 
     if (!paused) {
         lastDropTime = performance.now();
@@ -394,7 +396,7 @@ function setShopState(nextInShop) {
     }
     
     if (!paused && !inShop) {
-        lastDropTime = performancenow();
+        lastDropTime = performance.now();
         window.focus();
     }
 }
@@ -637,6 +639,14 @@ canvas.addEventListener('mousedown', () => {
 
 let lastDropTime = 0;
 let animationFrameId = null;
+
+const returnFromPauseBtn = document.getElementById('returnFromPauseBtn');
+
+returnFromPauseBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    setPausedState(false);
+});
+
 updateScores();
 
 function gameLoop(timestamp) {
