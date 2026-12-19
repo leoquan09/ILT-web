@@ -316,8 +316,6 @@ body::after {
     user-select: none;
 }
 
-/* Iframes */
-#iframe,
 #shopView {
     position: fixed;
     top: 0;
@@ -330,12 +328,24 @@ body::after {
     border: none;
 }
 
+#iframe {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 30;
+    display: none;
+    background: #090b20;
+    border: none;
+}
+
 #returnFromPauseBtn {
     display: none;
     position: fixed;
     top: 4.5px;
     right: 293px;
-    z-index: 30;
+    z-index: 35;
     padding: 10px 16px;
     background: #2a2a2a;
     color: #fff;

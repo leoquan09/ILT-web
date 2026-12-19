@@ -1,7 +1,8 @@
 const returnBtn = document.getElementById('return');
 const pauseBtn = document.getElementById('pauseBtn');
 const pauseView = document.getElementById('iframe');
-const scoreText = document.getElementById('score');
+const headerScoreText = document.getElementById('headerScore');
+const panelScoreText = document.getElementById('panelScore');
 const linesText = document.getElementById('lines');
 const itemElements = document.getElementsByClassName('buy-btn');
 
@@ -32,9 +33,16 @@ function syncStats() {
     const tetrons = getStoredNumber('tetrons');
     const lines = getStoredNumber('lines');
 
-    if (scoreText) scoreText.textContent = tetrons;
+    if (headerScoreText) headerScoreText.textContent = tetrons;
+    if (panelScoreText) panelScoreText.textContent = tetrons;
     if (linesText) linesText.textContent = lines;
 }
+
+window.syncShopFromStorage = function () {
+    upgrades = loadUpgrades();
+    syncStats();
+    syncUpgradeButtons();
+};
 
 function syncUpgradeButtons() {
     const tetrons = getStoredNumber('tetrons');
@@ -89,24 +97,40 @@ for (const item of itemElements) {
 
 function setShopPaused(nextPaused) {
     paused = nextPaused;
+
+    if (window.parent && window.parent !== window && typeof window.parent.setPausedState === 'function') {
+        window.parent.setPausedState(nextPaused);
+        return;
+    }
+
     if (pauseView) {
         pauseView.style.display = paused ? 'block' : 'none';
     }
     if (pauseBtn) {
-        pauseBtn.classList.toggle('is-paused', paused);
-        pauseBtn.textContent = paused ? 'Log In' : 'Pause Game';
+        pauseBtn.textContent = paused ? 'RESUME GAME' : 'PAUSE GAME';
+    }
+
+    if (!paused) {
+        window.focus();
     }
 }
 
 document.addEventListener('keydown', (e) => {
-    if (gameover) return;
-
     if (e.code === 'KeyR' || e.code === 'Escape') {
         if (e.repeat) return;
-        setPausedState(!paused);
-        return;
+        setShopPaused(!paused);
     }
-})
+});
+
+window.addEventListener('storage', (e) => {
+    if (e.key === 'tetrons' || e.key === 'lines') {
+        syncStats();
+        syncUpgradeButtons();
+    } else if (e.key === 'upgrades') {
+        upgrades = loadUpgrades();
+        syncUpgradeButtons();
+    }
+});
 
 if (pauseBtn) {
     pauseBtn.addEventListener('click', (e) => {
@@ -130,7 +154,6 @@ if (returnBtn) {
         }
     });
 }
-
 
 syncStats();
 syncUpgradeButtons();

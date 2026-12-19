@@ -4,6 +4,14 @@ const pauseView = document.getElementById('iframe');
 const shopView = document.getElementById('shopView');
 const pauseBtn = document.getElementById('pauseBtn');
 const shopBtn = document.getElementById('shopBtn');
+
+const holdCanvas = document.getElementById('holdCanvas');
+const holdCtx = holdCanvas ? holdCanvas.getContext('2d') : null;
+const nextCanvas = document.getElementById('nextCanvas');
+const nextCtx = nextCanvas ? nextCanvas.getContext('2d') : null;
+const holdBox = document.getElementById('holdBox');
+const nextBox = document.getElementById('nextBox');
+
 const CELL_SIZE = 50;
 const SCREEN_WIDTH = 10 * CELL_SIZE;
 const SCREEN_HEIGHT = 20 * CELL_SIZE;
@@ -80,14 +88,13 @@ const pieceConfigs = [
 let bag = ["T", "O", "J", "L", "S", "Z", "I"];
 let grid = Array.from({ length: 20 }, () => Array(10).fill(0));
 
-function getNewActive() {
+function drawPieceFromBag() {
     if (bag.length === 0) {
         bag = ["T", "O", "J", "L", "S", "Z", "I"];
     }
-    let choice = Math.floor(Math.random() * bag.length);
-    let pieceName = bag.splice(choice, 1)[0];
-
-    let template = pieceConfigs.find(p => p.name === pieceName);
+    const choice = Math.floor(Math.random() * bag.length);
+    const pieceName = bag.splice(choice, 1)[0];
+    const template = pieceConfigs.find(p => p.name === pieceName);
 
     return {
         name: template.name,
@@ -96,6 +103,14 @@ function getNewActive() {
         x: 3,
         y: 0
     };
+}
+
+let nextPiece = drawPieceFromBag();
+
+function getNewActive() {
+    const currentNext = nextPiece;
+    nextPiece = drawPieceFromBag();
+    return currentNext;
 }
 
 function isValidPosition(shape, offsetX, offsetY) {
@@ -152,13 +167,13 @@ let canHold = true;
 let score = fetchScore();
 let linesCleared = fetchLines();
 let upgrades = fetchUpgrades();
+let technoAudioEnabled = false;
 
 const scoreText = document.getElementById('score');
 const linesText = document.getElementById('lines');
 let gameover = false;
 let paused = false;
 let inShop = false;
-renderPiece(active);
 
 function drawCell(col, row, color) {
     ctx.fillStyle = color;
@@ -194,11 +209,13 @@ function syncFromStorage() {
     linesCleared = fetchLines();
     upgrades = fetchUpgrades();
     updateScores();
+    renderHoldAndNext();
+    renderActiveUpgrades();
 }
 
 function increaseScore(increaseAmount) {
-     score += increaseAmount;
-     localStorage.setItem('tetrons', Number(score));
+    score += increaseAmount;
+    localStorage.setItem('tetrons', Number(score));
 }
 
 function increaseLines(increaseAmount) {
@@ -211,7 +228,7 @@ function createPieceFromName(pieceName) {
     return {
         name: template.name,
         color: template.color,
-        shape: template.shape,
+        shape: template.shape.map(row => [...row]),
         x: 3,
         y: 0
     };
@@ -233,6 +250,75 @@ function holdActivePiece() {
     redrawScreen();
 }
 
+function getTrimmedBounds(shape) {
+    let minRow = shape.length, maxRow = -1;
+    let minCol = shape[0].length, maxCol = -1;
+
+    for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c] !== 0) {
+                if (r < minRow) minRow = r;
+                if (r > maxRow) maxRow = r;
+                if (c < minCol) minCol = c;
+                if (c > maxCol) maxCol = c;
+            }
+        }
+    }
+
+    if (maxRow === -1) return null;
+    return { minRow, maxRow, minCol, maxCol };
+}
+
+function drawPreviewPiece(targetCtx, targetCanvas, pieceName, cellSize = 28, gap = 1) {
+    if (!targetCtx || !targetCanvas) return;
+    targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+    if (!pieceName) return;
+    const template = pieceConfigs.find(p => p.name === pieceName);
+    if (!template) return;
+
+    const bounds = getTrimmedBounds(template.shape);
+    if (!bounds) return;
+
+    const cols = bounds.maxCol - bounds.minCol + 1;
+    const rows = bounds.maxRow - bounds.minRow + 1;
+
+    const offsetX = (targetCanvas.width - cols * cellSize) / 2;
+    const offsetY = (targetCanvas.height - rows * cellSize) / 2;
+
+    targetCtx.fillStyle = template.color;
+    for (let r = bounds.minRow; r <= bounds.maxRow; r++) {
+        for (let c = bounds.minCol; c <= bounds.maxCol; c++) {
+            if (template.shape[r][c] !== 0) {
+                const drawX = offsetX + (c - bounds.minCol) * cellSize;
+                const drawY = offsetY + (r - bounds.minRow) * cellSize;
+                targetCtx.fillRect(drawX, drawY, cellSize - gap, cellSize - gap);
+            }
+        }
+    }
+}
+
+function renderHoldAndNext() {
+    if (holdBox) {
+        if (!upgrades.holdPiece) {
+            holdBox.style.display = 'none';
+        } else {
+            holdBox.style.display = '';
+            holdBox.style.opacity = canHold ? '1' : '0.45';
+            drawPreviewPiece(holdCtx, holdCanvas, heldPiece, 28);
+        }
+    }
+
+    if (nextBox) {
+        if (!upgrades.nextPiece) {
+            nextBox.style.display = 'none';
+        } else {
+            nextBox.style.display = '';
+            drawPreviewPiece(nextCtx, nextCanvas, nextPiece ? nextPiece.name : null, 28);
+        }
+    }
+}
+
 function renderPiece(piece) {
     ctx.fillStyle = piece.color;
     for (let row = 0; row < piece.shape.length; row++) {
@@ -246,11 +332,11 @@ function renderPiece(piece) {
 
 function renderGhostPiece(piece) {
     let ghostY = piece.y;
-    while (isValidPosition(piece.shape, piece.x, ghostY +1)) {
+    while (isValidPosition(piece.shape, piece.x, ghostY + 1)) {
         ghostY++;
     }
     ctx.save();
-    ctx.globalAlpha = 0.4; 
+    ctx.globalAlpha = 0.4;
     renderPiece({
         shape: piece.shape,
         color: piece.color,
@@ -282,7 +368,7 @@ function stampPieceAndGetNew() {
     if (!isValidPosition(active.shape, active.x, active.y)) gameover = true;
 }
 
-function updateScores () {
+function updateScores() {
     scoreText.textContent = `${score}`;
     linesText.textContent = `${linesCleared}`;
 }
@@ -370,6 +456,8 @@ function redrawScreen() {
     drawGrid();
     renderPiece(active);
     renderGhostPiece(active);
+    renderHoldAndNext();
+    drawUpgradePreviews();
 }
 
 function setPausedState(nextPaused) {
@@ -394,7 +482,11 @@ function setShopState(nextInShop) {
     if (!inShop) {
         syncFromStorage();
     }
-    
+
+    if (inShop && shopView && shopView.contentWindow && typeof shopView.contentWindow.syncShopFromStorage === 'function') {
+        shopView.contentWindow.syncShopFromStorage();
+    }
+
     if (!paused && !inShop) {
         lastDropTime = performance.now();
         window.focus();
@@ -479,7 +571,6 @@ function hardDropSound() {
     unlockAudio();
     const start = audioCtx.currentTime;
 
-    // Deep sub-bass slam
     const subOsc = audioCtx.createOscillator();
     const subGain = audioCtx.createGain();
     subOsc.type = 'sine';
@@ -496,14 +587,13 @@ function hardDropSound() {
     subOsc.stop(start + 0.14);
 
     triggerBodyThump(150, 36, 0.075, 0.45, 'sine', 0.003);
-
     triggerImpulse(0.032, 240, 0.8, 0.34, 'lowpass', 0.003);
 }
 
 function clearSound(lines = 1) {
     unlockAudio();
     const hits = Math.min(5, 2 + lines);
-    
+
     for (let i = 0; i < hits; i++) {
         const delay = i * 0.035;
         triggerImpulse(0.006, 4600 + i * 250, 3.8, 0.34, 'bandpass', delay);
@@ -535,11 +625,11 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         holdActivePiece();
     } else if (e.code === 'KeyD') {
-    if (isValidPosition(active.shape, active.x + 1, active.y)) {
-        active.x += 1;
-        redrawScreen();
-        softDrop_Move_Sound();
-    }
+        if (isValidPosition(active.shape, active.x + 1, active.y)) {
+            active.x += 1;
+            redrawScreen();
+            softDrop_Move_Sound();
+        }
     } else if (e.code === 'KeyA') {
         if (isValidPosition(active.shape, active.x - 1, active.y)) {
             active.x -= 1;
@@ -569,26 +659,113 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-
 pauseBtn.addEventListener('mousedown', (e) => {
     e.preventDefault();
     setPausedState(!paused);
-    if (gameover) return;
 });
 
 shopBtn.addEventListener('mousedown', (e) => {
     e.preventDefault();
     setShopState(!inShop);
-    if (gameover) return;
-}); 
+});
 
 const expand_btn = document.querySelector('.expand-upgrades');
 const upgrades_panel = document.querySelector('.upgrades-panel');
 
-expand_btn.addEventListener('click', () => {
-  upgrades_panel.classList.toggle('active');
-  expand_btn.textContent = upgrades_panel.classList.contains('active') ? '>' : '<';
-});
+if (expand_btn && upgrades_panel) {
+    expand_btn.addEventListener('click', () => {
+        upgrades_panel.classList.toggle('active');
+        expand_btn.textContent = upgrades_panel.classList.contains('active') ? '>' : '<';
+    });
+}
+
+const upgradeLabels = {
+    nextPiece: "See Next Piece",
+    holdPiece: "Hold Pieces",
+    technoAudio: "Techno Sound Theme"
+};
+
+function drawUpgradePreviews() {
+    if (!upgrades_panel) return;
+
+    const canvases = upgrades_panel.querySelectorAll('canvas[data-preview-type]');
+    for (const previewCanvas of canvases) {
+        const previewCtx = previewCanvas.getContext('2d');
+        const type = previewCanvas.dataset.previewType;
+
+        if (type === 'nextPiece') {
+            previewCanvas.style.opacity = '1';
+            drawPreviewPiece(
+                previewCtx,
+                previewCanvas,
+                upgrades.nextPiece && nextPiece ? nextPiece.name : null,
+                24,
+                0
+            );
+        } else if (type === 'holdPiece') {
+            previewCanvas.style.opacity = canHold ? '1' : '0.45';
+            drawPreviewPiece(
+                previewCtx,
+                previewCanvas,
+                upgrades.holdPiece ? heldPiece : null,
+                24,
+                0
+            );
+        }
+    }
+}
+
+function renderActiveUpgrades() {
+    if (!upgrades_panel) return;
+
+    upgrades_panel.querySelectorAll('.active-upgrade-item, .no-upgrades-msg').forEach(el => el.remove());
+
+    const activeKeys = Object.keys(upgradeLabels).filter(key => Boolean(upgrades[key]));
+
+    if (activeKeys.length === 0) {
+        const emptyMsg = document.createElement('p');
+        emptyMsg.className = 'no-upgrades-msg';
+        emptyMsg.textContent = 'None';
+        upgrades_panel.appendChild(emptyMsg);
+        return;
+    }
+
+    for (const key of activeKeys) {
+        const item = document.createElement('div');
+        item.className = 'active-upgrade-item';
+
+        if (key === 'technoAudio') {
+            const label = document.createElement('label');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = technoAudioEnabled;
+            checkbox.addEventListener('change', () => {
+                technoAudioEnabled = checkbox.checked;
+            });
+
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(` ${upgradeLabels[key]}`));
+            item.appendChild(label);
+        } else {
+            const title = document.createElement('p');
+            title.textContent = upgradeLabels[key];
+            item.appendChild(title);
+
+            const previewCanvas = document.createElement('canvas');
+            previewCanvas.width = 120;
+            previewCanvas.height = 120;
+            previewCanvas.dataset.previewType = key;
+            previewCanvas.style.border = '1px solid rgba(255, 255, 255, 0.25)';
+            previewCanvas.style.borderRadius = '4px';
+            previewCanvas.style.marginTop = '6px';
+            item.appendChild(previewCanvas);
+        }
+
+        upgrades_panel.appendChild(item);
+    }
+
+    drawUpgradePreviews();
+}
 
 const restartBtn = document.getElementById('restartBtn');
 
@@ -600,6 +777,7 @@ function restartGame() {
 
     grid = Array.from({ length: 20 }, () => Array(10).fill(0));
     bag = ["T", "O", "J", "L", "S", "Z", "I"];
+    nextPiece = drawPieceFromBag();
     active = getNewActive();
     canHold = true;
     heldPiece = null;
@@ -613,7 +791,7 @@ function restartGame() {
     shopView.style.display = 'none';
     if (pauseBtn) {
         pauseBtn.classList.remove('is-paused');
-        pauseBtn.textContent = 'Pause Game';
+        pauseBtn.textContent = 'PAUSE GAME';
     }
 
     redrawScreen();
@@ -628,13 +806,13 @@ restartBtn.addEventListener('click', (e) => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
-  canvas.focus();
+    canvas.focus();
 });
 
 canvas.focus();
 
 canvas.addEventListener('mousedown', () => {
-  canvas.focus();
+    canvas.focus();
 });
 
 let lastDropTime = 0;
@@ -642,12 +820,16 @@ let animationFrameId = null;
 
 const returnFromPauseBtn = document.getElementById('returnFromPauseBtn');
 
-returnFromPauseBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    setPausedState(false);
-});
+if (returnFromPauseBtn) {
+    returnFromPauseBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setPausedState(false);
+    });
+}
 
 updateScores();
+redrawScreen();
+renderActiveUpgrades();
 
 function gameLoop(timestamp) {
     animationFrameId = null;
